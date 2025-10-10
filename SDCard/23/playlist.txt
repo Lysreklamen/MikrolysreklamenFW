@@ -1,0 +1,11 @@
+WaveFlag
+Snake
+Avduking
+TestRGBW
+allBlack
+DblSpin
+GradWave
+MapTest
+NorLtr
+NorSnake
+NorSpin
