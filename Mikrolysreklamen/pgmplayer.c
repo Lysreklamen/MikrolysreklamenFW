@@ -427,13 +427,6 @@ uint16_t bulbMapping[NUM_LEDS][3] = {
 };
 #endif
 
-void set_error_color(uint8_t fr){
-	if (fr !=0 ){
-		setcolor(0);
-		}else{
-		setcolor(1);
-	}
-}
 
 uint8_t pgm_player(){
 	FIL playlist;
@@ -443,12 +436,12 @@ uint8_t pgm_player(){
 	_delay_ms(1000);
 	fr = f_open(&playlist, "playlist.txt", FA_READ);
 	// Set red light if error in opening playlist
-	//set_error_color(res);
+	set_error_color(res);
 	if (fr) return (int)fr;
 	
 	while(pgm_read_playlist(&playlist, &sequence) == FR_OK){
 		res = pgm_read_preamble(&sequence);
-		////set_error_color(res);
+		set_error_color(res);
 		if (res) return res;
 	
 		while( pgm_read_sequence_frame(&sequence) == PGM_LINE_READ_SUCCESSFULLY){
@@ -473,27 +466,28 @@ uint8_t pgm_read_playlist( FIL* playlist, FIL* sequence ){
 		f_close(sequence);
 	}
 	
-	uint8_t buffer[64]; // Does not support a sequence name longer than 64 characters
+	uint8_t file_name[64] = {0}; // Does not support a sequence name longer than 64 characters
 	
 	/* read as much of the playlist file that can fit in the buffer */
 	// The read operation continues until a '\n' is stored, reached end of the file or the buffer is filled with len - 1 characters.
 	// The read string is terminated with a '\0'.
-	f_gets(&buffer, 64, playlist);
+	f_gets(&file_name, 64, playlist);
 	//fr = f_error(playlist);
-	//set_error_color(res);
+	//set_error_color(fr);
 	if (fr) return (int)fr;
 	fr = f_eof(playlist);
 	if (fr) return (int)fr;
 	
 	/* replace newline character with file ending plus string termination so we can use the buffer as a file name */
+	/* Be warned there could be either both cr and lf or just one of them */
 	uint8_t i = 0;
 	while (i < 64){
-		if (buffer[i] == '\n'){
-			buffer[i] = '.';
-			buffer[i+1] = 'p';
-			buffer[i+2] = 'g';
-			buffer[i+3] = 'm';
-			buffer[i+4] = '\0';
+		if ((file_name[i] == '\n')||(file_name[i] == '\r')){
+			file_name[i] = '.';
+			file_name[i+1] = 'p';
+			file_name[i+2] = 'g';
+			file_name[i+3] = 'm';
+			file_name[i+4] = '\0';
 			break;
 		}
 		i++;
@@ -503,8 +497,8 @@ uint8_t pgm_read_playlist( FIL* playlist, FIL* sequence ){
 	//fr = f_lseek(playlist, f_tell(playlist) - (br-));
 	//if (fr) return (int)fr;
 	
-	fr = f_open(sequence, buffer, FA_READ);
-	//set_error_color(res);
+	fr = f_open(sequence, file_name, FA_READ);
+	set_error_color(fr);
 	if (fr) return (int)fr;
 	
 	//f_close(&fil);

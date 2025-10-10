@@ -24,13 +24,6 @@
 
 FATFS FatFs;
 
-void setup( void );
-uint8_t sdcardwritetest( void );
-uint8_t sdcardreadtest( void );
-void setup_rtc( void );
-void rgbtest( void );
-void setcolor( uint8_t color );
-
 //volatile uint8_sequencebuffer_t sequenceBufferA;
 //volatile uint8_sequencebuffer_t sequenceBufferB;
 
@@ -52,37 +45,31 @@ int main(void)
 	setupapa();
 	setup_rtc();
 	sei();
+	setwhite(0);
 	#ifdef TEST
 		sdcardreadtest();
+		sdcardwritetest();
 	#endif
-	//sdcardwritetest();
-	//write_fw_version();
+	write_fw_version();
 	
 	/* Register work area to the default drive */
 	volatile FRESULT fr;
 	fr = f_mount(&FatFs, "", 0);
-	if (fr !=0 ){
-		setcolor(2);
-		}else{
-		setcolor(1);
-	}
+	set_error_color(fr);
 	_delay_ms(1000);
 	
 	
 	//_delay_ms(1000);
 	
 	#ifndef TEST
+	#ifdef RGBTEST
 	rgbtest();
+	setwhite(100);
+	#endif // RGBTEST
+	#endif // TEST
 	
-		for (uint8_t i=0;i<NUM_LEDS;i++){
-			for (uint8_t j=0; j<BULBCHANNELS;j++)
-			{
-				frameBuffer[i][j] = 100;
-			}
-		}
-		pushframe(frameBuffer, 1);
-	#endif
 	while (1) {
+		setwhite(0);
 		pgm_player();
 		//sequence_letterDemo();
 		//sequence_digitDemo();
@@ -189,6 +176,27 @@ void setcolor( uint8_t color ){
 	for (int j=0; j<NUM_LEDS; j++)
 	{
 		frameBuffer[j][color] = 255; // RED?
+	}
+	pushframe(frameBuffer, 1);
+}
+
+void set_error_color(uint8_t fr){
+	#ifdef TEST
+	if (fr !=0 ){
+		setcolor(0);
+		}else{
+		setcolor(1);
+	}
+	#endif
+}
+
+void setwhite(uint8_t intensity)
+{
+	for (uint8_t i=0;i<NUM_LEDS;i++){
+		for (uint8_t j=0; j<BULBCHANNELS;j++)
+		{
+			frameBuffer[i][j] = intensity;
+		}
 	}
 	pushframe(frameBuffer, 1);
 }

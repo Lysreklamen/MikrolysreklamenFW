@@ -12,12 +12,13 @@
 //#define UKA15 // LURIFAX
 //#define UKA17 // Ta-De-Du!
 //#define UKA19 // Vivillé
-//#define UKA21 // Razzmatazz
-#define UKA23 // SPRÆKK
+#define UKA21 // Razzmatazz
+//#define UKA23 // SPRÆKK
 //#define ARK100
-//#define TEST
+//#define TEST // Run file system tests, give green light on pass, red light on fail
+//#define RGBTEST // Run RGBtest on startup, cycle through R, G, and B to see that all bulbs have all colors, cannot be enabled if TEST is defined
 
-#define FW_VERSION "0.1.0"
+#define FW_VERSION "0.2.0"
 #define FW_VERSION_LEN 5
 
 #define F_CPU 32000000UL
@@ -75,6 +76,14 @@ volatile extern uint8_t *bufferIterator;
 volatile extern uint8_t Timer1;
 volatile extern uint8_t Timer2;  /* 100Hz decrement timer */
 
+void setup( void );
+uint8_t sdcardwritetest( void );
+uint8_t sdcardreadtest( void );
 void write_fw_version(void);
+void setup_rtc( void );
+void rgbtest( void );
+void setcolor( uint8_t color );
+void set_error_color(uint8_t fr);
+void setwhite(uint8_t intensity);
 
 #endif /* MIKROLYSREKLAMEN_H_ */
