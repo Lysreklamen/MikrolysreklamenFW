@@ -11,6 +11,8 @@ This repo contains the FW for the various Mikrolysreklamen
 - Fixed bug where pgmplayer crashes if the playlist.txt has both cr and lf as newline characters (it only looked for lf)
 - Added more ifdefs for testing
 - Fixed bulb mapping for last character in UKA21
+- Fixed conversion from ascii to byte (off by one (to the power of 10))
+- Fixed the case where the bulbs are not in order (special case for UKA21), by buffering one whole pgm frame (line), then translating to frameBuffer
 
 ## v0.1.0
 - Semi working pgmplayer

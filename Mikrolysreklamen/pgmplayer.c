@@ -531,24 +531,28 @@ uint8_t pgm_read_preamble(FIL* file){
 	return 0;
 }
 
-// Takes a sequence file FIL, and a pointer to the frame buffer as input
+// Read one line (which equals one frame in the sequence) from the pgm file and write it to the frameBuffer.
+// When one line is read the read/write pointer is set to point to the start of the next line.
+// (it assumes that the end of a line is marked by only the newline character (no cr)
+// This function would probably be more efficient if the bulb mapping was given "inverted"
+// meaning having a map of which byte (DMX address) in the pgm line that corresponds to which bulb
+// instead of having a map of which bulb maps to which byte in the pgm file
+// Takes a sequence file FIL as input
 uint8_t pgm_read_sequence_frame(FIL* file){
 	UINT br; // Number of bytes read
 	volatile FRESULT fr;
-	uint8_t buffer[512];
+	uint8_t buffer[512]; // This can probably be reduced, one pgm line is assumed to consist of at least 512*2 bytes if every byte is only one ascii character (one digit value)
+	uint8_t pgmFrameBuffer[512]; // 512 addresses in one DMX universe
 	uint8_t bytebuffer[3];
 	uint8_t character;
 	uint8_t dmxaddress = 0;
 	uint16_t pgmbyteno = 0; // byte counter per line
-	uint16_t nextvalidpgmbyte = bulbMapping[0][0];
 	
 	volatile uint8_t foo = 0;
 	
 	uint8_t linefeed = 0;
 	uint8_t i = 0;
 	uint8_t dmxbyte = 0;
-	uint8_t bulbNo = 0;
-	uint8_t bulbChannelNo = 0;
 	while (!linefeed) {
 		fr = f_read(file, &buffer, 512, &br);
 		if (fr == FR_INVALID_OBJECT){
@@ -562,49 +566,41 @@ uint8_t pgm_read_sequence_frame(FIL* file){
 		for (uint16_t j=0; j<512; j++){
 			character = buffer[j];
 			if (character == '\n') {
+				translateIntoFrameBuffer(pgmFrameBuffer);
 				linefeed = 1;
-				// Rewind read/write pointer the number of bytes read minus j -1 (skip the newline)
+				// Rewind read/write pointer the number of bytes read minus the number of bytes processed (j) skip the newline (-1)
 				fr = f_lseek(file, f_tell(file) - (br-j-1));
 				if (fr) return (int)fr;
 				return PGM_LINE_READ_SUCCESSFULLY;
-			} else if (character == ' ') { // Then we have read the ascii for one byte
-				pgmbyteno++;
-				if (pgmbyteno == nextvalidpgmbyte) { // Skip the unused bytes in the pgm file
-					dmxbyte = 0;
-					// convert to byte
-					for (uint8_t k=0; k<i; k++){
-						dmxbyte += bytebuffer[k] * pow(10, i-k);
-					}
-					frameBuffer[bulbNo][bulbChannelNo] = dmxbyte;
-					//frameBuffer[bulbNo][bulbChannelNo] = 0xff;
-				
-					if (bulbNo < (NUM_LEDS-1)) {
-						bulbNo++;
-					} else{
-						bulbNo = 0;
-						bulbChannelNo++;
-						if (bulbChannelNo > (BULBCHANNELS-1)){
-							bulbChannelNo = 0;
-						}
-					}
-					/*
-					if (bulbChannelNo < BULBCHANNELS) {
-						bulbChannelNo++;
-					} else{
-						bulbChannelNo = 0;
-						bulbNo++;
-					}
-					*/
-					nextvalidpgmbyte = bulbMapping[bulbNo][bulbChannelNo];
+			} else if (character == ' ') { // Then we have read the ascii for one byte (up to 3 ascii characters)
+				dmxbyte = 0;
+				// convert the up to three ascii characters to one byte
+				uint8_t digit = 0;
+				for (uint8_t k=0; k<i; k++){
+					digit = (bytebuffer[k] * pow(10, (i-k-1)));
+					dmxbyte += digit;
 				}
+				pgmFrameBuffer[pgmbyteno] = dmxbyte; // Fill the pgm line (frame) in a buffer first
+				pgmbyteno++;
+				
 				i = 0;
 			} else {
-				bytebuffer[i] = character - '0';
+				bytebuffer[i] = character - '0'; // Subtract ascii value for 0 per digit
 				i++;
 			}
 		}
 	}
-	return foo;
+	return -1;
+}
+
+// Since we have defined the bulb mapping the way we have, then we have to do an extra translation step once we have buffered one full pgm frame
+uint8_t translateIntoFrameBuffer(uint8_t* pgmFrameBuffer){
+	for (uint8_t bulbNo=0; bulbNo<NUM_LEDS; bulbNo++){
+		for (uint8_t bulbChannelNo=0; bulbChannelNo<BULBCHANNELS; bulbChannelNo++){
+			frameBuffer[bulbNo][bulbChannelNo] = pgmFrameBuffer[bulbMapping[bulbNo][bulbChannelNo]-1];
+		}
+	}
+	return 0;
 }
 
 /*
