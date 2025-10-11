@@ -13,6 +13,7 @@ This repo contains the FW for the various Mikrolysreklamen
 - Fixed bulb mapping for last character in UKA21
 - Fixed conversion from ascii to byte (off by one (to the power of 10))
 - Fixed the case where the bulbs are not in order (special case for UKA21), by buffering one whole pgm frame (line), then translating to frameBuffer
+- Built release hex
 
 ## v0.1.0
 - Semi working pgmplayer
